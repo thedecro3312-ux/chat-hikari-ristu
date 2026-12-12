@@ -409,6 +409,15 @@
         border-radius: 12px; margin-bottom: 2px;
       }
       .bubble .attach-img-link { display: block; }
+      .bubble .attach-video {
+        display: block; width: 100%; max-width: 420px; max-height: 60vh;
+        border-radius: 12px; background: #000; margin-bottom: 6px;
+      }
+      .bubble .attach-video-dl {
+        display: inline-block; font-size: .8rem; font-weight: 700;
+        color: inherit; opacity: .8; text-decoration: none; margin-bottom: 2px;
+      }
+      .bubble .attach-video-dl:hover { text-decoration: underline; opacity: 1; }
       .bubble .attach-file {
         display: flex; align-items: center; gap: 10px;
         text-decoration: none; color: inherit;
@@ -850,7 +859,28 @@
             bubble.className = 'bubble';
 
             if (m.file && m.file.url) {
-              if (m.file.kind === 'image') {
+              if (m.file.kind === 'video' || (m.file.type && m.file.type.indexOf('video/') === 0)) {
+                var vid = document.createElement('video');
+                vid.className = 'attach-video';
+                vid.src = m.file.url;
+                vid.controls = true;
+                vid.preload = 'metadata';
+                vid.playsInline = true;
+                vid.setAttribute('playsinline', '');
+                vid.addEventListener('loadedmetadata', function () {
+                  if (pinnedToBottom) scrollToBottom(false);
+                });
+                bubble.appendChild(vid);
+                var dl = document.createElement('a');
+                dl.className = 'attach-video-dl';
+                dl.href = m.file.url;
+                dl.target = '_blank';
+                dl.rel = 'noopener';
+                dl.setAttribute('download', m.file.name || '');
+                dl.textContent = '⬇ Descargar ' + (m.file.name || 'video') +
+                  (m.file.size ? ' (' + fmtSize(m.file.size) + ')' : '');
+                bubble.appendChild(dl);
+              } else if (m.file.kind === 'image') {
                 var link = document.createElement('a');
                 link.className = 'attach-img-link';
                 link.href = m.file.url;
@@ -1192,7 +1222,7 @@
               name: file.name,
               type: file.type || '',
               size: file.size,
-              kind: file.type.indexOf('image/') === 0 ? 'image' : 'file'
+              kind: file.type.indexOf('image/') === 0 ? 'image' : (file.type.indexOf('video/') === 0 ? 'video' : 'file')
             }, text || ('📎 ' + file.name + ' (' + fmtSize(file.size) + ')'));
           }).catch(function (err) {
             setUploading(false, 0);
@@ -1252,7 +1282,7 @@
                   name: v.file.name || 'Archivo adjunto',
                   type: v.file.type || '',
                   size: v.file.size || 0,
-                  kind: v.file.kind === 'image' ? 'image' : 'file'
+                  kind: v.file.kind === 'image' ? 'image' : (v.file.kind === 'video' ? 'video' : 'file')
                 };
               }
               list.push({
